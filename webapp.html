@@ -314,9 +314,9 @@
 
   <div class="header">
     <div class="header-user">
-      <div class="avatar">H</div>
+      <div class="avatar" id="avatar-letter">?</div>
       <div>
-        <div class="username">HeliMAn</div>
+        <div class="username" id="header-username">Загрузка...</div>
         <div class="bank-tag">Eferia Bank</div>
       </div>
     </div>
@@ -333,7 +333,7 @@
       <span class="balance-currency">$</span>
       <span id="total-balance">2.27</span>
     </div>
-    <div class="balance-id">ID #00001 · Активен</div>
+    <div class="balance-id" id="balance-id-badge">ID — · Активен</div>
   </div>
 
   <div class="actions">
@@ -496,28 +496,45 @@
 </div>
 
 <script>
-const userData = {
-  name: "HeliMAn",
-  bankId: "#00001",
-  totalBalance: 2.27,
-  transactions: [
-    { type:"in",  title:"Получено от #00002", amount:1.27, date:"2026-03-01", time:"03:41" },
-    { type:"out", title:"Перевод на #00003",  amount:0.50, date:"2026-02-28", time:"21:15" },
-    { type:"in",  title:"Получено от #00005", amount:2.00, date:"2026-02-28", time:"18:00" },
-    { type:"out", title:"Перевод на #00002",  amount:0.30, date:"2026-02-25", time:"14:22" },
-    { type:"in",  title:"Получено от #00007", amount:0.75, date:"2026-02-20", time:"09:10" },
-    { type:"out", title:"Перевод на #00009",  amount:1.00, date:"2026-02-15", time:"17:55" },
-    { type:"in",  title:"Получено от #00003", amount:3.50, date:"2026-02-10", time:"12:30" },
-    { type:"out", title:"Перевод на #00004",  amount:0.20, date:"2026-02-05", time:"08:44" },
-    { type:"in",  title:"Получено от #00006", amount:1.00, date:"2026-01-28", time:"20:11" },
-    { type:"out", title:"Перевод на #00001",  amount:0.60, date:"2026-01-15", time:"16:05" },
-  ],
-  assets: [
-    { name:"Основной счёт", id:null,   value:1.00, change:+0.02, changePct:"+0.02%" },
-    { name:"Счёт",          id:"#284", value:1.27, change:-0.03, changePct:"-2.36%" },
-    { name:"Счёт",          id:"#512", value:0.00, change:0,     changePct:"0.00%"  },
-  ]
-};
+// ── Загрузка данных из URL-параметра (передаётся ботом) ──────────────────────
+function loadUserData() {
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("data");
+  if (raw) {
+    try {
+      // base64url decode
+      const json = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));
+      const parsed = JSON.parse(json);
+      return {
+        name:       parsed.name       || "Клиент",
+        bankId:     parsed.bank_id    || "—",
+        totalBalance: parsed.balance  || 0,
+        transactions: [],  // транзакции будут добавлены позже
+        assets: (parsed.accounts || []).map(a => ({
+          name:      a.name,
+          id:        a.number,
+          value:     a.balance,
+          change:    0,
+          changePct: "—"
+        })),
+        businesses: parsed.businesses || [],
+      };
+    } catch(e) {
+      console.warn("Ошибка разбора данных:", e);
+    }
+  }
+  // Fallback — данные для превью если открыт без бота
+  return {
+    name: "Клиент",
+    bankId: "—",
+    totalBalance: 0,
+    transactions: [],
+    assets: [],
+    businesses: [],
+  };
+}
+
+const userData = loadUserData();
 
 let currentPeriod = 'month';
 
